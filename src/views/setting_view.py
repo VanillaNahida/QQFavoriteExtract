@@ -1,7 +1,6 @@
 """设置页：主题、默认保存路径、昵称缓存、日志开关。"""
 
 import os
-import subprocess
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFileDialog, QVBoxLayout, QWidget
@@ -21,7 +20,7 @@ from qfluentwidgets import FluentIcon as FIF
 
 from src.app.signal_bus import signalBus
 from src.core.app_settings import cfg, sync_theme_to_cfg
-from src.utils.helpers import get_app_data_dir, to_display_path
+from src.utils.helpers import get_app_data_dir, open_in_file_manager, to_display_path
 
 
 class SettingView(ScrollArea):
@@ -201,7 +200,7 @@ class SettingView(ScrollArea):
     def _open_cache_folder(self):
         data_dir = get_app_data_dir()
         try:
-            subprocess.Popen(['explorer', os.path.normpath(data_dir)])
+            open_in_file_manager(data_dir)
         except Exception as e:
             InfoBar.error('打开失败', f'无法打开数据目录: {e}', duration=5000, parent=self)
 

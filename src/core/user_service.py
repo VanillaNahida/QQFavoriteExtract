@@ -59,16 +59,25 @@ class UserService(QObject):
         return ''
 
     def get_display_name(self, qq_number):
-        """返回 '昵称（QQ号）' 或纯 QQ 号"""
+        """返回 '昵称（QQ号）' 或纯 QQ 号；macOS 的哈希账号目录显示为短标签"""
         nickname = self.get_cached_nickname(qq_number)
         if nickname:
             return f"{nickname}（{qq_number}）"
+        if not str(qq_number).isdigit():
+            # macOS 账号目录为 nt_qq_<哈希>，展示成易读短标签
+            digest = str(qq_number).split('_')[-1][:8]
+            return f"本机账号 {digest}"
         return qq_number
 
     # ---------- 异步请求 ----------
 
     def fetch_nickname(self, qq_number):
         """异步获取昵称。缓存有效时立即发信号；否则发起网络请求。"""
+        # 非纯数字账号（macOS 的 nt_qq_<哈希>）无法通过 QQ 号查昵称，直接降级
+        if not str(qq_number).isdigit():
+            self.nicknameReady.emit(qq_number, '')
+            return
+
         cached = self.get_cached_nickname(qq_number)
         if cached:
             self.nicknameReady.emit(qq_number, cached)
