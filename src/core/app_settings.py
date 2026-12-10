@@ -82,22 +82,15 @@ def _default_pictures_path():
 
 
 def _ensure_default_save_path():
-    """首次运行（配置文件中未保存过保存路径）时默认设为当前用户的图片文件夹。
+    """首次运行（或保存路径为空）时默认设为当前用户的图片文件夹。
 
-    与 _ensure_default_theme_mode 同理：必须读取配置文件判断而非内存默认值，
-    避免把用户明确保存的路径覆盖掉。
+    不能只判断配置文件里有没有 savePath 键：qfluentwidgets 的 qconfig.set 默认
+    save=True，前面初始化主题时已把空值写进配置文件，导致「键不存在」判断失效、
+    首次启动保存路径为空。这里改判「值为空」，同时修复历史遗留的空配置。
     """
-    import json
-
-    try:
-        with open(config_file, encoding='utf-8') as f:
-            saved = json.load(f)
-    except Exception:
-        saved = {}
-    group = saved.get('Workspace')
-    if not isinstance(group, dict) or 'savePath' not in group:
-        qconfig.set(cfg.savePath, _default_pictures_path())
-        qconfig.save()
+    if cfg.get(cfg.savePath):
+        return
+    qconfig.set(cfg.savePath, _default_pictures_path())
 
 
 _ensure_default_save_path()
