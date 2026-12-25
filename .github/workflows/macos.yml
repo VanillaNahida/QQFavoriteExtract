@@ -52,3 +52,13 @@ jobs:
           SWIFT
           sleep 5
           kill -0 "$pid"
+      - name: Archive app
+        if: success()
+        run: ditto -c -k --sequesterRsrc --keepParent "dist/QQ表情包提取工具.app" QQFavoriteExtract-macOS.zip
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: QQFavoriteExtract-macOS
+          path: QQFavoriteExtract-macOS.zip
+          compression-level: 0
+          if-no-files-found: error
