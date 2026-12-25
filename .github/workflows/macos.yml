@@ -1,0 +1,54 @@
+name: macOS verification
+on:
+  push:
+    branches: [ci/macos-pr7]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.12'
+          enable-cache: false
+      - run: uv sync
+      - name: Unit tests
+        run: .venv/bin/python -m unittest discover -s tests -v
+      - name: Build app
+        if: success() || failure()
+        run: bash build_mac.sh
+      - name: Verify visible application window
+        if: success() || failure()
+        run: |
+          app="$PWD/dist/QQ表情包提取工具.app"
+          cd "$RUNNER_TEMP"
+          "$app/Contents/MacOS/QQ表情包提取工具" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          swift - "$pid" <<'SWIFT'
+          import Cocoa
+          let pid = Int32(CommandLine.arguments[1])!
+          for _ in 0..<45 {
+              guard kill(pid, 0) == 0 else { fatalError("App exited") }
+              let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as! [[String: Any]]
+              for w in windows where w["kCGWindowOwnerPID"] as? Int32 == pid && w["kCGWindowLayer"] as? Int == 0 {
+                  let bounds = w["kCGWindowBounds"] as! [String: NSNumber]
+                  if bounds["Width"]!.intValue > 500 && bounds["Height"]!.intValue > 300 {
+                      print("Visible window", bounds)
+                      exit(0)
+                  }
+              }
+              sleep(1)
+          }
+          fatalError("No main window")
+          SWIFT
+          sleep 5
+          kill -0 "$pid"
