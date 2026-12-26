@@ -27,6 +27,8 @@
 
 该仓库为**Windows**版，**Android**版请前往[这个仓库](https://github.com/VanillaNahida/QQFavoriteExtract-android) （目前已停更）
 
+macOS 版为同一套源码的跨平台适配（数据目录定位、Finder 集成、`.app` 打包），使用说明见 [MACOS.md](MACOS.md)
+
 
 # 程序界面
 

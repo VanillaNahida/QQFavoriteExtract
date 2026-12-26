@@ -2,7 +2,6 @@
 
 import os
 import random
-import subprocess
 from functools import partial
 from html import escape as _html_escape
 
@@ -50,7 +49,15 @@ from src.core.workers import (
     SortWorker,
     start_worker,
 )
-from src.utils.helpers import format_exc, format_file_size, get_asset_path, sanitize_filename, to_display_path
+from src.utils.helpers import (
+    format_exc,
+    format_file_size,
+    get_asset_path,
+    open_in_file_manager,
+    reveal_in_file_manager,
+    sanitize_filename,
+    to_display_path,
+)
 from src.widgets.emoji_detail_widget import DetailPanelCard, EmojiDetailWidget
 from src.widgets.emoji_preview_widget import EmojiEntry, EmojiPreviewWidget
 from src.widgets.image_viewer import LargeImageViewer
@@ -521,7 +528,7 @@ class WorkspaceView(QWidget):
 
     def select_read_path(self):
         directory = QFileDialog.getExistingDirectory(
-            self, '选择QQ聊天记录所在目录（即包含QQ号数字文件夹的 Tencent Files 目录）')
+            self, '选择QQ聊天记录所在目录（包含账号文件夹的QQ数据目录）')
         if directory:
             self.userdata_save_path_cache = directory
             cfg.set(cfg.lastDataPath, directory)
@@ -865,15 +872,15 @@ class WorkspaceView(QWidget):
         if not path or not os.path.exists(path):
             return
         try:
-            subprocess.Popen(['explorer', '/select,', os.path.normpath(path)])
+            reveal_in_file_manager(path)
         except Exception as e:
-            signalBus.logMessage.emit('error', f'无法打开资源管理器: {e}\n{format_exc()}')
+            signalBus.logMessage.emit('error', f'无法打开文件管理器: {e}\n{format_exc()}')
 
     def _open_in_explorer(self, directory):
         try:
-            subprocess.Popen(['explorer', os.path.abspath(directory)])
+            open_in_file_manager(os.path.abspath(directory))
         except Exception as e:
-            signalBus.logMessage.emit('error', f'无法打开资源管理器: {e}\n{format_exc()}')
+            signalBus.logMessage.emit('error', f'无法打开文件管理器: {e}\n{format_exc()}')
 
     def _on_open_large_image(self, path):
         """双击预览图：复用同一个大图查看窗口加载新图片（窗口尺寸随图片变化）。

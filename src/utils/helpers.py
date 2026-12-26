@@ -2,8 +2,13 @@
 
 import mimetypes
 import os
+import subprocess
+import sys
 
 import chardet
+
+IS_MACOS = sys.platform == 'darwin'
+IS_WINDOWS = sys.platform.startswith('win')
 
 MIME_MAPPING = {
     'jpg': 'image/jpeg',
@@ -21,10 +26,17 @@ MIME_MAPPING = {
 
 
 def get_app_data_dir():
-    """返回应用数据目录（LOCALAPPDATA 下），不存在则创建。"""
-    appdata_path = os.getenv('LOCALAPPDATA')
-    if not appdata_path:
-        appdata_path = os.path.join(os.getenv('USERPROFILE', ''), 'AppData', 'LocalLow')
+    """返回应用数据目录，不存在则创建。
+
+    Windows: %LOCALAPPDATA%（无该变量时回退 AppData/LocalLow）
+    macOS:   ~/Library/Application Support
+    """
+    if IS_MACOS:
+        appdata_path = os.path.join(os.path.expanduser('~'), 'Library', 'Application Support')
+    else:
+        appdata_path = os.getenv('LOCALAPPDATA')
+        if not appdata_path:
+            appdata_path = os.path.join(os.getenv('USERPROFILE', ''), 'AppData', 'LocalLow')
     cache_dir = os.path.join(appdata_path, 'QQ表情包批量提取工具数据目录')
     os.makedirs(cache_dir, exist_ok=True)
     return cache_dir
@@ -39,14 +51,42 @@ def sanitize_filename(name):
 
 
 def to_display_path(path):
-    """将路径统一为反斜杠分隔的显示形式（Windows 用户习惯）。
+    """路径显示形式：Windows 用反斜杠（用户习惯），其他平台保留正斜杠并把家目录缩成 ~。
 
     仅用于 UI 展示层，内部文件操作仍使用原始路径（os.path / Path），
     避免影响跨平台兼容。
     """
     if not path:
         return path
-    return str(path).replace('/', '\\')
+    if IS_WINDOWS:
+        return str(path).replace('/', '\\')
+    text = str(path)
+    home = os.path.expanduser('~')
+    if text == home:
+        return '~'
+    if text.startswith(home + os.sep):
+        return '~' + text[len(home):]
+    return text
+
+
+def open_in_file_manager(path):
+    """用系统文件管理器打开目录（Windows 资源管理器 / macOS Finder / Linux xdg-open）。"""
+    if IS_MACOS:
+        subprocess.Popen(['open', str(path)])
+    elif IS_WINDOWS:
+        subprocess.Popen(['explorer', os.path.normpath(str(path))])
+    else:
+        subprocess.Popen(['xdg-open', str(path)])
+
+
+def reveal_in_file_manager(path):
+    """在系统文件管理器中定位并选中文件（macOS Finder 高亮该文件）。"""
+    if IS_MACOS:
+        subprocess.Popen(['open', '-R', str(path)])
+    elif IS_WINDOWS:
+        subprocess.Popen(['explorer', '/select,', os.path.normpath(str(path))])
+    else:
+        subprocess.Popen(['xdg-open', os.path.dirname(str(path)) or '.'])
 
 
 def is_content_valid(content, min_chinese=1):

@@ -162,9 +162,13 @@ class MainWindow(FluentWindow):
         self.setMinimumSize(1000, 640)
         self.setWindowTitle('QQNT表情包批量提取工具')
 
-        icon_path = os.path.join(_project_root(), 'img', 'icon.ico')
-        if os.path.exists(icon_path):
-            self.setWindowIcon(QIcon(icon_path))
+        # macOS 优先用 PNG（Qt 对 .ico 支持不佳），Windows 仍用 .ico
+        icon_names = ('icon.ico',) if os.name == 'nt' else ('icon.png', 'icon.ico')
+        for name in icon_names:
+            icon_path = os.path.join(_project_root(), 'img', name)
+            if os.path.exists(icon_path):
+                self.setWindowIcon(QIcon(icon_path))
+                break
 
         self._center_on_screen()
 
